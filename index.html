@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="BAC Recall — active-recall drills. Produce the answer first, reveal, then grade yourself honestly.">
+  <title>BAC Recall</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <button class="brand" id="brand-home" type="button" aria-label="BAC Recall — go to home">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span class="brand-text">
+        <strong>BAC Recall</strong>
+        <small>Produce it. Reveal. Grade it.</small>
+      </span>
+    </button>
+    <nav class="topnav" aria-label="Main">
+      <button class="nav-btn is-active" type="button" data-nav="home">Home</button>
+      <button class="nav-btn" type="button" data-nav="misses">
+        Misses <span class="nav-badge" id="nav-miss-count" hidden>0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main" class="shell" tabindex="-1">
+
+    <!-- ============ HOME ============ -->
+    <section class="view is-active" id="view-home" aria-labelledby="home-heading">
+      <div class="hero">
+        <canvas class="home-dots" id="home-dots" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+        <p class="eyebrow">Active recall</p>
+        <h1 id="home-heading">Don’t re-read it.<br><span>Produce it.</span></h1>
+        <p class="hero-sub">Read the prompt, say or write the answer from memory, then reveal and grade yourself — <strong>Owned</strong> or <strong>Miss</strong>. Misses come back first.</p>
+
+        <div class="hero-stats" id="hero-stats" aria-live="polite">
+          <!-- filled by app.js -->
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" type="button" id="hero-drill-misses">Drill my misses</button>
+          <button class="btn btn-ghost btn-lg" type="button" data-nav="misses">View misses</button>
+        </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Subjects</h2>
+        <p>Pick a deck. One session, one subject.</p>
+      </div>
+
+      <div class="subjects" id="subjects-grid">
+        <!-- filled by app.js -->
+      </div>
+
+      <div class="how">
+        <h2>How a rep works</h2>
+        <ol class="how-steps">
+          <li><span class="how-num">1</span><div><strong>Produce</strong><p>Say it out loud or write it on paper before touching Reveal. The attempt is the learning.</p></div></li>
+          <li><span class="how-num">2</span><div><strong>Reveal</strong><p>Check against the answer and the note. No “I knew that” — compare exactly.</p></div></li>
+          <li><span class="how-num">3</span><div><strong>Grade honestly</strong><p>Owned only if you produced it cleanly. Anything shaky is a Miss — it will return first next time.</p></div></li>
+        </ol>
+        <p class="how-keys">Keyboard: <kbd>Space</kbd> reveal &nbsp;·&nbsp; <kbd>1</kbd> Miss &nbsp;·&nbsp; <kbd>2</kbd> Owned &nbsp;·&nbsp; <kbd>Esc</kbd> back home</p>
+      </div>
+
+      <div class="danger-zone">
+        <button class="btn btn-quiet" type="button" id="reset-progress">Reset all grades</button>
+        <p>Grades are saved only in this browser (localStorage). Nothing is uploaded.</p>
+      </div>
+    </section>
+
+    <!-- ============ STUDY ============ -->
+    <section class="view" id="view-study" aria-labelledby="study-title" hidden>
+      <div class="study-head">
+        <button class="btn btn-ghost btn-back" type="button" id="study-back">← Subjects</button>
+        <div class="study-title-wrap">
+          <h1 id="study-title">Italian</h1>
+          <p id="study-subtitle">Produce the answer, then reveal.</p>
+        </div>
+      </div>
+
+      <div class="study-toolbar">
+        <label class="toggle">
+          <input type="checkbox" id="shuffle-toggle">
+          <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+          <span>Shuffle</span>
+        </label>
+        <button class="btn btn-ghost btn-sm" type="button" id="study-restart">Restart deck</button>
+        <span class="study-counter" id="study-counter" aria-live="polite"></span>
+      </div>
+
+      <div class="progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="study-progress">
+        <div class="progress-fill" id="study-progress-fill"></div>
+      </div>
+      <div class="session-tally" id="session-tally" aria-live="polite"></div>
+
+      <div id="study-body">
+        <article class="card" id="recall-card">
+          <div class="card-meta">
+            <span class="pill pill-group" id="card-group">Group</span>
+            <span class="pill pill-status" id="card-status" hidden></span>
+          </div>
+
+          <p class="card-label">Prompt — produce your answer</p>
+          <div class="card-prompt" id="card-prompt" aria-live="polite"></div>
+
+          <div class="card-answer" id="card-answer" hidden>
+            <p class="card-label card-label-answer">Answer</p>
+            <div class="answer-text" id="answer-text"></div>
+            <p class="answer-note" id="answer-note" hidden></p>
+          </div>
+        </article>
+
+        <div class="study-actions" id="study-actions">
+          <button class="btn btn-primary btn-xl" type="button" id="btn-reveal">Reveal answer</button>
+          <div class="grade-row" id="grade-row" hidden>
+            <button class="btn btn-miss btn-xl" type="button" id="btn-miss">
+              Miss <small>not yet — bring it back</small>
+            </button>
+            <button class="btn btn-owned btn-xl" type="button" id="btn-owned">
+              Owned <small>produced it cleanly</small>
+            </button>
+          </div>
+          <p class="study-hint" id="study-hint">Think first. Reveal only after you’ve produced an answer.</p>
+        </div>
+      </div>
+
+      <div class="empty-state" id="study-empty" hidden>
+        <div class="empty-icon" aria-hidden="true">◎</div>
+        <h2 id="study-empty-title">No cards here yet</h2>
+        <p id="study-empty-text">This deck is empty right now. Check back once its cards are added.</p>
+        <button class="btn btn-primary btn-lg" type="button" data-nav="home">Back to subjects</button>
+      </div>
+
+      <div class="complete-state" id="study-complete" hidden>
+        <div class="empty-icon complete-icon" aria-hidden="true">✓</div>
+        <h2>Session done</h2>
+        <p id="complete-summary"></p>
+        <div class="complete-actions">
+          <button class="btn btn-primary btn-lg" type="button" id="complete-drill-misses">Drill the misses</button>
+          <button class="btn btn-ghost btn-lg" type="button" id="complete-again">Run it again</button>
+          <button class="btn btn-ghost btn-lg" type="button" data-nav="home">Subjects</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MISSES ============ -->
+    <section class="view" id="view-misses" aria-labelledby="misses-heading" hidden>
+      <div class="study-head">
+        <button class="btn btn-ghost btn-back" type="button" data-nav="home">← Subjects</button>
+        <div class="study-title-wrap">
+          <h1 id="misses-heading">Misses first</h1>
+          <p>Cards you missed, then cards you haven’t graded yet. That’s the queue that matters.</p>
+        </div>
+      </div>
+
+      <div class="misses-summary" id="misses-summary" aria-live="polite"></div>
+
+      <div class="misses-actions">
+        <button class="btn btn-primary btn-lg" type="button" id="misses-drill">Drill misses only</button>
+        <button class="btn btn-ghost btn-lg" type="button" id="misses-drill-due">Drill misses + new</button>
+      </div>
+
+      <div id="misses-list"></div>
+
+      <div class="empty-state" id="misses-empty" hidden>
+        <div class="empty-icon complete-icon" aria-hidden="true">✓</div>
+        <h2>Nothing waiting</h2>
+        <p id="misses-empty-text">No misses and no ungraded cards. Run a deck again to keep it owned.</p>
+        <button class="btn btn-primary btn-lg" type="button" data-nav="home">Back to subjects</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>BAC Recall · Attempt first, check after · Misses are the learning unit</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Data first, then app logic. Both relative paths so GitHub Pages subpaths work. -->
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
