@@ -151,6 +151,17 @@
   /* ---------- home ---------- */
   function renderHome() {
     var total = counts(allCards());
+    var pct = total.total ? Math.round((total.owned / total.total) * 100) : 0;
+    var ring = $("hero-ring");
+    if (ring) {
+      ring.style.setProperty("--pct", pct);
+      ring.setAttribute("aria-label", "Overall owned progress: " + pct + " percent, " + total.owned + " of " + total.total + " cards owned");
+      $("hero-ring-pct").textContent = pct + "%";
+      $("hero-progress-sub").textContent =
+        total.owned + " of " + total.total + " cards owned · " +
+        total.miss + " miss" + (total.miss === 1 ? "" : "es") + " waiting · " +
+        total.fresh + " new";
+    }
 
     var stats = $("hero-stats");
     stats.innerHTML = "";
@@ -198,8 +209,9 @@
       var c = counts(cards);
       if (cards.length) anyCards = true;
 
-      var card = el("button", "subject");
+      var card = el("button", "subject tilt");
       card.type = "button";
+      card.setAttribute("data-tilt", "6");
       card.setAttribute("aria-label",
         "Start " + s.name + " recall, " + c.total + " cards, " +
         c.owned + " owned, " + c.miss + " misses, " + c.fresh + " new");
@@ -210,7 +222,17 @@
       left.appendChild(el("span", "subject-icon", s.icon));
       left.appendChild(el("h3", "", s.name));
       top.appendChild(left);
-      top.appendChild(el("span", "subject-cta", cards.length ? "Start →" : "Empty"));
+      var right = el("span", "subject-right");
+      if (cards.length) {
+        var spct = c.total ? Math.round((c.owned / c.total) * 100) : 0;
+        var sring = el("span", "ring ring-sm");
+        sring.style.setProperty("--pct", spct);
+        sring.setAttribute("aria-hidden", "true");
+        sring.appendChild(el("span", "", spct + "%"));
+        right.appendChild(sring);
+      }
+      right.appendChild(el("span", "subject-cta", cards.length ? "Start →" : "Empty"));
+      top.appendChild(right);
       card.appendChild(top);
 
       card.appendChild(el("p", "subject-desc", s.desc));
@@ -352,6 +374,9 @@
     note.hidden = !card.note;
 
     $("card-answer").hidden = true;
+    $("recall-card").classList.remove("is-revealed", "flip-in");
+    void $("recall-card").offsetWidth; // restart card entrance animation
+    $("recall-card").classList.add("card-in");
     $("btn-reveal").hidden = false;
     $("grade-row").hidden = true;
     $("study-hint").textContent = "Think first. Reveal only after you’ve produced an answer.";
@@ -378,6 +403,10 @@
     if (!session || session.revealed || session.index >= session.queue.length) return;
     session.revealed = true;
     $("card-answer").hidden = false;
+    var rc = $("recall-card");
+    rc.classList.remove("card-in");
+    void rc.offsetWidth;
+    rc.classList.add("is-revealed", "flip-in");
     $("btn-reveal").hidden = true;
     $("grade-row").hidden = false;
     $("study-hint").textContent = "Grade honestly: Owned only if you produced it cleanly.  (1 = Miss · 2 = Owned)";
@@ -479,7 +508,7 @@
      only. Canvas, capped particle count, devicePixelRatio capped at 1.5,
      paused when home is hidden / tab hidden, static frame (no animation)
      under prefers-reduced-motion. Study views never run it. */
-  var dots = { raf: null, canvas: null, ctx: null, particles: [], w: 0, h: 0, running: false };
+  var dots = { raf: null, canvas: null, ctx: null, particles: [], w: 0, h: 0, running: false, px: 0, py: 0, tx: 0, ty: 0 };
   var DOT_COLORS = ["#38bdf8", "#3b82f6", "#818cf8", "#a78bfa", "#f472b6", "#fbbf24", "#34d399", "#22d3ee"];
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -508,22 +537,28 @@
         vy: (Math.random() - 0.5) * 0.22,
         color: DOT_COLORS[i % DOT_COLORS.length],
         alpha: 0.35 + Math.random() * 0.55,
-        phase: Math.random() * Math.PI * 2
+        phase: Math.random() * Math.PI * 2,
+        z: 0.25 + Math.random() * 0.75 // depth: nearer dots bigger, brighter, parallax more
       });
     }
   }
   function drawDots(time) {
     var ctx = dots.ctx;
     ctx.clearRect(0, 0, dots.w, dots.h);
+    dots.px += (dots.tx - dots.px) * 0.06;
+    dots.py += (dots.ty - dots.py) * 0.06;
     for (var i = 0; i < dots.particles.length; i++) {
       var p = dots.particles[i];
       var twinkle = 0.75 + 0.25 * Math.sin(time / 900 + p.phase);
-      ctx.globalAlpha = p.alpha * twinkle;
+      ctx.globalAlpha = Math.min(1, p.alpha * twinkle * (0.55 + p.z * 0.65));
       ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = p.z > 0.8 ? 8 : 0;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.arc(p.x + dots.px * 22 * p.z, p.y + dots.py * 16 * p.z, p.r * (0.6 + p.z * 0.8), 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
   }
   function stepDots(time) {
@@ -574,6 +609,44 @@
       if (currentView === "home") startDots();
     });
   }
+
+  /* ---------- 3D tilt (pointer-follow, capped, reduced-motion safe) ----------
+     Delegated so dynamically rendered subject cards tilt too. Transform
+     only (GPU-cheap), max a few degrees, reset on leave/up. Touch drag
+     tilts without preventDefault, so scrolling still works. */
+  var tiltEl = null, tiltRaf = null, tiltX = 0, tiltY = 0;
+  function applyTilt() {
+    tiltRaf = null;
+    if (!tiltEl) return;
+    var max = parseFloat(tiltEl.getAttribute("data-tilt") || "5");
+    tiltEl.style.setProperty("--ry", (tiltX * max).toFixed(2) + "deg");
+    tiltEl.style.setProperty("--rx", (-tiltY * max).toFixed(2) + "deg");
+    tiltEl.style.setProperty("--gx", ((tiltX + 0.5) * 100).toFixed(1) + "%");
+    tiltEl.style.setProperty("--gy", ((tiltY + 0.5) * 100).toFixed(1) + "%");
+  }
+  function resetTilt() {
+    if (!tiltEl) return;
+    tiltEl.classList.remove("is-tilting");
+    tiltEl.style.setProperty("--rx", "0deg");
+    tiltEl.style.setProperty("--ry", "0deg");
+    tiltEl = null;
+    dots.tx = 0; dots.ty = 0;
+  }
+  document.addEventListener("pointermove", function (e) {
+    if (reducedMotion.matches) return;
+    var t = e.target && e.target.closest ? e.target.closest(".tilt") : null;
+    if (!t || t.disabled) { if (tiltEl && e.pointerType === "mouse") resetTilt(); return; }
+    var rect = t.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    tiltX = Math.max(-0.5, Math.min(0.5, (e.clientX - rect.left) / rect.width - 0.5));
+    tiltY = Math.max(-0.5, Math.min(0.5, (e.clientY - rect.top) / rect.height - 0.5));
+    if (tiltEl !== t) { resetTilt(); tiltEl = t; t.classList.add("is-tilting"); }
+    if (t.classList.contains("hero")) { dots.tx = tiltX; dots.ty = tiltY; }
+    if (!tiltRaf) tiltRaf = window.requestAnimationFrame(applyTilt);
+  }, { passive: true });
+  document.addEventListener("pointerup", resetTilt, { passive: true });
+  document.addEventListener("pointercancel", resetTilt, { passive: true });
+  document.addEventListener("pointerleave", resetTilt, { passive: true });
 
   /* ---------- wiring ---------- */
   document.querySelectorAll("[data-nav]").forEach(function (b) {

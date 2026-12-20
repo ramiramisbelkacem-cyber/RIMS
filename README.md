@@ -4,6 +4,12 @@ A small, static, produce-it recall site for Algerian BAC (3AS Foreign Languages)
 revision. No build step, no framework, no account, no server: plain HTML, CSS
 and JavaScript that runs from a file or from GitHub Pages.
 
+Design: dark-blue 3D-feel interface in vanilla CSS/JS — layered glass panels,
+perspective tilt cards that follow touch/mouse with a moving glare, parallax
+colored dot field on the home hero, progress rings, and a 3D flip on card
+reveal. Transform/opacity only, particle count capped, and everything
+flattens under `prefers-reduced-motion`.
+
 The method is active recall, not reading: each card shows a cue, you produce
 the answer **before** revealing it, then you grade yourself honestly —
 right or miss. A miss is the learning unit; it gets recycled until it sticks.

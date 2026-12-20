@@ -403,3 +403,268 @@ p{margin:0}
   .hero-actions .btn{flex:0 1 auto}
   .misses-actions .btn{flex:0 1 auto}
 }
+
+/* ============================================================
+   3D PROFESSIONAL UPGRADE — vanilla CSS depth, no frameworks.
+   Layered glass, perspective tilt, depth shadows, progress rings,
+   3D flip reveal. Transform/opacity only; reduced-motion safe.
+   ============================================================ */
+:root{
+  --glass:rgba(17,44,86,.55);
+  --glass-strong:rgba(22,54,106,.72);
+  --edge:rgba(147,197,253,.28);
+  --edge-bright:rgba(186,230,253,.55);
+  --depth-shadow:0 24px 48px -12px rgba(0,0,0,.55),0 10px 22px -8px rgba(2,12,30,.6),inset 0 1px 0 rgba(219,234,254,.14);
+  --lift-shadow:0 34px 64px -14px rgba(0,0,0,.62),0 14px 30px -10px rgba(2,12,30,.65),inset 0 1px 0 rgba(219,234,254,.2);
+}
+/* Ambient depth: fixed aurora orbs + faint perspective grid behind everything */
+body::before,body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+body::before{
+  background:
+    radial-gradient(520px 520px at 88% -6%,rgba(167,139,250,.20),transparent 62%),
+    radial-gradient(460px 460px at -8% 34%,rgba(56,189,248,.16),transparent 60%),
+    radial-gradient(420px 420px at 108% 78%,rgba(244,114,182,.10),transparent 62%),
+    radial-gradient(380px 380px at 12% 108%,rgba(52,211,153,.08),transparent 60%);
+}
+body::after{
+  background:
+    linear-gradient(rgba(96,165,250,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(96,165,250,.05) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 420px);
+  mask-image:linear-gradient(180deg,#000 0%,transparent 420px);
+}
+.shell{perspective:1200px}
+.view.is-active{animation:viewIn .45s cubic-bezier(.22,.9,.28,1) both;transform-origin:50% 0}
+@keyframes viewIn{
+  from{opacity:0;transform:translateY(16px) rotateX(3.5deg) scale(.995)}
+  to{opacity:1;transform:none}
+}
+
+/* Tilt plumbing: JS sets --rx/--ry/--gx/--gy; glare follows pointer */
+.tilt{
+  --rx:0deg;--ry:0deg;--gx:50%;--gy:50%;
+  transform:perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style:preserve-3d;
+  transition:transform .35s cubic-bezier(.22,.9,.28,1),box-shadow .35s,border-color .2s;
+  will-change:transform;
+}
+.tilt.is-tilting{transition:transform .08s linear,box-shadow .3s}
+.tilt::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;
+  background:radial-gradient(420px 300px at var(--gx) var(--gy),rgba(219,234,254,.14),transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.tilt.is-tilting::before{opacity:1}
+
+/* Top bar: floating glass */
+.topbar{
+  background:rgba(7,20,38,.68);
+  border-bottom:1px solid var(--edge);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.7);
+}
+.brand-mark{
+  background:linear-gradient(145deg,#60a5fa,#2563eb 55%,#0ea5e9);
+  box-shadow:0 10px 24px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -6px 12px rgba(30,64,175,.55);
+  transform:perspective(300px) rotateX(8deg) rotateY(-10deg);
+}
+.nav-btn{
+  background:var(--glass);border-color:var(--edge);
+  box-shadow:inset 0 1px 0 rgba(219,234,254,.12),0 8px 18px -10px rgba(0,0,0,.6);
+  transition:transform .15s,background .15s,box-shadow .15s;
+}
+.nav-btn:hover{transform:translateY(-1px)}
+.nav-btn:active{transform:translateY(1px) scale(.98)}
+.nav-btn.is-active{
+  background:linear-gradient(145deg,#3b82f6,#2563eb);
+  box-shadow:0 12px 26px -8px rgba(37,99,235,.65),inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+/* Buttons: physical depth, press travels down */
+.btn{
+  box-shadow:0 6px 0 rgba(2,12,30,.45),0 16px 30px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22);
+  transition:transform .12s,box-shadow .12s,background .15s,border-color .15s,opacity .15s;
+}
+.btn:hover:not([disabled]){transform:translateY(-2px);box-shadow:0 8px 0 rgba(2,12,30,.45),0 22px 38px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn:active:not([disabled]){transform:translateY(4px) scale(.99);box-shadow:0 2px 0 rgba(2,12,30,.45),0 10px 20px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-ghost{background:var(--glass);border-color:var(--edge);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn-primary{background:linear-gradient(145deg,#4a8ff7,#2563eb 60%,#1d4ed8)}
+.btn-miss{box-shadow:0 6px 0 rgba(69,26,3,.65),0 16px 30px -12px rgba(180,83,9,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn-owned{box-shadow:0 6px 0 rgba(20,83,45,.65),0 16px 30px -12px rgba(22,163,74,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+
+/* Hero: layered glass slab floating over the dot field */
+.hero{
+  border:1px solid var(--edge-bright);
+  box-shadow:var(--depth-shadow);
+  background:
+    radial-gradient(560px 300px at 88% -20%,rgba(167,139,250,.34),transparent 62%),
+    radial-gradient(520px 320px at -10% 110%,rgba(56,189,248,.30),transparent 60%),
+    radial-gradient(420px 260px at 55% 115%,rgba(244,114,182,.18),transparent 62%),
+    linear-gradient(160deg,rgba(23,58,115,.92),rgba(8,26,54,.94) 72%);
+}
+.hero.is-tilting{box-shadow:var(--lift-shadow)}
+.hero-inner{transform:translateZ(34px)}
+.hero h1{font-size:clamp(34px,8vw,54px);text-shadow:0 4px 24px rgba(2,12,30,.55)}
+.hero h1 span{background:linear-gradient(92deg,#7dd3fc,#60a5fa 45%,#a78bfa);-webkit-background-clip:text;background-clip:text}
+.hero-glare{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(520px 360px at var(--gx,50%) var(--gy,50%),rgba(186,230,253,.16),transparent 62%);
+}
+.hero-progress{
+  display:flex;align-items:center;gap:16px;margin-top:24px;
+  background:rgba(7,20,38,.5);border:1px solid var(--edge);border-radius:20px;
+  padding:14px 16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 0 rgba(219,234,254,.14),0 16px 32px -16px rgba(0,0,0,.65);
+  transform:translateZ(22px);
+}
+.hero-progress-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hero-progress-text strong{font-size:16px}
+.hero-progress-text span{color:var(--muted);font-size:13.5px}
+
+/* Progress rings (conic, depth-ringed) */
+.ring{
+  --pct:0;position:relative;flex:0 0 auto;
+  width:72px;height:72px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(#34d399 calc(var(--pct)*1%),rgba(125,148,186,.22) 0);
+  box-shadow:0 14px 28px -10px rgba(0,0,0,.65),inset 0 2px 6px rgba(255,255,255,.25),inset 0 -8px 14px rgba(2,12,30,.45);
+  transition:--pct .6s;
+}
+.ring::before{
+  content:"";position:absolute;inset:8px;border-radius:50%;
+  background:linear-gradient(160deg,#10294f,#081a36);
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.55),inset 0 -1px 0 rgba(219,234,254,.15);
+}
+.ring span{position:relative;z-index:1;font-weight:900;font-size:17px}
+.ring-sm{width:46px;height:46px}
+.ring-sm::before{inset:5px}
+.ring-sm span{font-size:11.5px}
+
+/* Stats: glass tiles with depth */
+.stat{
+  background:linear-gradient(165deg,var(--glass-strong),rgba(10,29,56,.78));
+  border:1px solid var(--edge);border-radius:20px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:var(--depth-shadow);
+  transform:translateZ(18px);
+}
+.stat b{font-size:30px;text-shadow:0 3px 14px rgba(2,12,30,.6)}
+
+/* Subjects: floating 3D cards */
+.subjects{perspective:1200px}
+.subject{
+  position:relative;overflow:hidden;border-radius:22px;
+  background:linear-gradient(165deg,rgba(28,64,124,.85),rgba(11,32,64,.92));
+  border:1px solid var(--edge);
+  box-shadow:var(--depth-shadow);
+}
+.subject:hover:not([disabled]){border-color:var(--edge-bright);box-shadow:var(--lift-shadow)}
+.subject:active:not([disabled]){transform:perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry)) scale(.985)}
+.subject-icon{
+  background:linear-gradient(145deg,#60a5fa,#2563eb 55%,#0ea5e9);
+  box-shadow:0 12px 24px -8px rgba(37,99,235,.7),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -7px 12px rgba(30,64,175,.55);
+  transform:translateZ(30px) perspective(300px) rotateX(6deg) rotateY(-8deg);
+}
+.subject h3{transform:translateZ(20px)}
+.subject-right{display:flex;align-items:center;gap:12px;margin-left:auto;transform:translateZ(24px)}
+.subject-bar{
+  height:10px;background:rgba(4,14,30,.8);border:1px solid var(--edge);
+  box-shadow:inset 0 3px 7px rgba(0,0,0,.6);
+}
+.subject-bar-fill{
+  background:linear-gradient(90deg,#16a34a,#4ade80,#a7f3d0);
+  box-shadow:0 0 14px rgba(74,222,128,.55),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.chip{background:rgba(7,20,38,.55);border-color:var(--edge);box-shadow:inset 0 1px 0 rgba(219,234,254,.1)}
+.subject.is-soon{background:linear-gradient(165deg,rgba(17,44,86,.5),rgba(9,26,52,.6));box-shadow:none}
+
+/* How-it-works: layered steps */
+.how-steps{perspective:1100px}
+.how-steps li{
+  background:linear-gradient(165deg,var(--glass-strong),rgba(10,29,56,.85));
+  border:1px solid var(--edge);border-radius:20px;box-shadow:var(--depth-shadow);
+  transition:transform .3s,box-shadow .3s;
+}
+.how-steps li:hover{transform:translateY(-4px) rotateX(2deg);box-shadow:var(--lift-shadow)}
+.how-num{
+  background:linear-gradient(145deg,#60a5fa,#2563eb);
+  box-shadow:0 10px 20px -6px rgba(37,99,235,.7),inset 0 1px 0 rgba(255,255,255,.45);
+}
+
+/* Study card: the 3D centrepiece */
+#study-body{perspective:1300px}
+.card{
+  position:relative;overflow:hidden;border-radius:28px;
+  background:
+    radial-gradient(520px 280px at 90% -10%,rgba(56,189,248,.20),transparent 60%),
+    linear-gradient(165deg,rgba(30,68,132,.92),rgba(10,30,62,.96) 75%);
+  border:1px solid var(--edge-bright);
+  box-shadow:var(--depth-shadow);
+}
+.card.is-tilting{box-shadow:var(--lift-shadow)}
+.card-meta,.card-prompt,.card-label{transform:translateZ(26px)}
+.card-prompt{text-shadow:0 3px 18px rgba(2,12,30,.5)}
+.card.card-in{animation:cardIn .5s cubic-bezier(.22,.9,.28,1) both}
+@keyframes cardIn{
+  from{opacity:0;transform:perspective(1300px) translateY(26px) rotateX(9deg) scale(.98)}
+  to{opacity:1;transform:perspective(1300px) rotateX(var(--rx)) rotateY(var(--ry))}
+}
+.card.flip-in{animation:cardFlip .55s cubic-bezier(.22,.9,.28,1) both}
+@keyframes cardFlip{
+  0%{transform:perspective(1300px) rotateX(-14deg) translateY(10px) scale(.985)}
+  55%{transform:perspective(1300px) rotateX(5deg) translateY(-4px) scale(1.005)}
+  100%{transform:perspective(1300px) rotateX(var(--rx)) rotateY(var(--ry))}
+}
+.card.is-revealed{border-color:rgba(125,211,252,.65)}
+.card-answer{
+  animation:answerIn .45s cubic-bezier(.22,.9,.28,1) both;
+  transform-origin:50% 0;
+}
+@keyframes answerIn{
+  from{opacity:0;transform:rotateX(-32deg) translateY(-8px)}
+  to{opacity:1;transform:none}
+}
+.answer-note{
+  background:rgba(4,14,30,.6);border-color:var(--edge);
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.45);
+}
+.progress{
+  height:12px;background:rgba(4,14,30,.8);border:1px solid var(--edge);
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.65);
+}
+.progress-fill{
+  background:linear-gradient(90deg,#2563eb,#38bdf8,#7dd3fc);
+  box-shadow:0 0 16px rgba(56,189,248,.6),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.pill{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px -8px rgba(0,0,0,.6)}
+
+/* Misses + states: depth list */
+.miss-item{
+  background:linear-gradient(165deg,var(--glass-strong),rgba(10,29,56,.88));
+  border:1px solid var(--edge);border-radius:20px;box-shadow:var(--depth-shadow);
+  transition:transform .25s,box-shadow .25s;
+}
+.miss-item:hover{transform:translateY(-3px);box-shadow:var(--lift-shadow)}
+.empty-state,.complete-state{
+  background:linear-gradient(165deg,var(--glass-strong),rgba(10,29,56,.9));
+  border:1px solid var(--edge);border-radius:28px;box-shadow:var(--depth-shadow);
+}
+.empty-icon{
+  box-shadow:0 16px 30px -12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25);
+  transform:perspective(300px) rotateX(10deg);
+}
+.toast{
+  background:rgba(22,54,106,.9);border-color:var(--edge-bright);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--lift-shadow);border-radius:16px;
+}
+.section-head h2,.how h2{font-size:24px;letter-spacing:-.3px}
+.study-title-wrap h1{text-shadow:0 3px 18px rgba(2,12,30,.5)}
+
+/* Reduced motion: kill tilt/flip/parallax feel, keep the depth styling */
+@media (prefers-reduced-motion:reduce){
+  .tilt,.subject:active:not([disabled]){transform:none!important}
+  .view.is-active,.card.card-in,.card.flip-in,.card-answer{animation:none!important}
+  .hero-inner,.hero-progress,.stat,.subject-icon,.subject h3,.subject-right,
+  .card-meta,.card-prompt,.card-label,.brand-mark,.empty-icon{transform:none!important}
+  .how-steps li:hover,.miss-item:hover,.btn:hover:not([disabled]){transform:none}
+}
