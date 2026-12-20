@@ -65,6 +65,75 @@
   var prefs = loadJSON(PREFS_KEY, {});
   if (!prefs || typeof prefs !== "object") prefs = {};
 
+  /* ---------- sound (WebAudio, synthesized — no audio files) ---------- */
+  var soundOn = prefs.sound !== false; /* ON by default */
+  var audioCtx = null, masterGain = null;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.55; /* low, tasteful overall */
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    var ctx = ensureAudio(); if (!ctx) return;
+    var t0 = ctx.currentTime + (delay || 0);
+    var osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function noiseBurst(dur, vol, filterType, fromHz, toHz, delay) {
+    var ctx = ensureAudio(); if (!ctx) return;
+    var t0 = ctx.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var f = ctx.createBiquadFilter(); f.type = filterType; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(fromHz, t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, toHz), t0 + dur);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(masterGain);
+    src.start(t0);
+  }
+  var sfx = {
+    tap:    function () { tone(620, 0.09, "sine", 0.05, 0, 880); tone(1240, 0.05, "triangle", 0.015); },
+    tick:   function () { tone(520, 0.055, "sine", 0.03, 0, 660); },
+    reveal: function () { noiseBurst(0.22, 0.035, "bandpass", 500, 2400); tone(380, 0.16, "sine", 0.045, 0.05, 760); },
+    owned:  function () { [659.25, 783.99, 987.77, 1318.51].forEach(function (f, i) { tone(f, 0.38, "sine", 0.05, i * 0.07); }); },
+    miss:   function () { tone(196, 0.28, "sine", 0.06, 0, 146.83); noiseBurst(0.14, 0.02, "lowpass", 320, 120); },
+    done:   function () { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (f, i) { tone(f, 0.5, "triangle", 0.045, i * 0.09); }); }
+  };
+  function updateSoundToggle() {
+    var b = document.getElementById("sound-toggle");
+    if (!b) return;
+    b.textContent = soundOn ? "🔊" : "🔇";
+    b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    b.setAttribute("aria-label", soundOn ? "Sound on — tap to mute" : "Sound off — tap to unmute");
+    b.classList.toggle("is-muted", !soundOn);
+  }
+  /* Init/resume AudioContext on first interaction (autoplay policy). */
+  document.addEventListener("pointerdown", function () { ensureAudio(); }, { passive: true });
+  document.addEventListener("keydown", function () { ensureAudio(); });
+
   function gradeOf(card) {
     var g = grades[card.id];
     return g && (g.grade === "owned" || g.grade === "miss") ? g.grade : null;
@@ -401,6 +470,7 @@
 
   function reveal() {
     if (!session || session.revealed || session.index >= session.queue.length) return;
+    sfx.reveal();
     session.revealed = true;
     $("card-answer").hidden = false;
     var rc = $("recall-card");
@@ -416,6 +486,7 @@
   function grade(verdict) {
     if (!session || !session.revealed || session.index >= session.queue.length) return;
     var card = session.queue[session.index];
+    if (verdict === "owned") sfx.owned(); else sfx.miss();
     setGrade(card, verdict);
     if (verdict === "owned") session.owned++;
     else { session.miss++; session.missedCards.push(card); }
@@ -425,6 +496,7 @@
     if (session.index < session.queue.length) {
       $("btn-reveal").focus({ preventScroll: true });
     } else {
+      sfx.done();
       var done = $("complete-drill-misses");
       (done.disabled ? $("complete-again") : done).focus({ preventScroll: true });
     }
@@ -706,6 +778,26 @@
       e.preventDefault(); grade("owned");
     }
   });
+
+  /* Tap sounds: delegated, so dynamic subject cards count too.
+     Reveal/Miss/Owned play their own sounds in reveal()/grade(). */
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!t || t.disabled) return;
+    if (t.id === "sound-toggle" || t.id === "btn-reveal" || t.id === "btn-miss" || t.id === "btn-owned") return;
+    if (t.hasAttribute("data-nav") || t.id === "brand-home" || t.id === "study-back") sfx.tick();
+    else sfx.tap();
+  });
+  var soundBtn = $("sound-toggle");
+  if (soundBtn) soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    prefs.sound = soundOn;
+    saveJSON(PREFS_KEY, prefs);
+    updateSoundToggle();
+    if (soundOn) sfx.tap(); /* confirmation only when turning on */
+    toast(soundOn ? "Sound on." : "Sound off.");
+  });
+  updateSoundToggle();
 
   /* ---------- boot ---------- */
   showView("home");
