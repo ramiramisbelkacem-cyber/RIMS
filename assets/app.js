@@ -14,14 +14,14 @@
   var PREFS_KEY = "bac-recall-prefs-v1";
 
   var SUBJECTS = [
-    { key: "italian",    name: "Italian",            icon: "It", desc: "Grammar rules and production traps — produce the form, don’t recognise it.", active: true },
-    { key: "vocabulary", name: "Vocabulary",         icon: "Vo", desc: "Everyday words and expressions — recall the word, not the translation list.", active: true },
-    { key: "french",     name: "French",             icon: "Fr", desc: "Coming soon.", active: false },
-    { key: "arabic",     name: "Arabic",             icon: "Ar", desc: "Coming soon.", active: false },
-    { key: "philosophy", name: "Philosophy",         icon: "Ph", desc: "Coming soon.", active: false },
-    { key: "history",    name: "History-Geography",  icon: "Hi", desc: "Coming soon.", active: false },
-    { key: "math",       name: "Math",               icon: "Ma", desc: "Coming soon.", active: false },
-    { key: "english",    name: "English",            icon: "En", desc: "Coming soon.", active: false }
+    { key: "italian", hue1: "#ff6b5e", hue2: "#ffb020",    name: "Italian",            icon: "It", desc: "Grammar rules and production traps — produce the form, don’t recognise it.", active: true },
+    { key: "vocabulary", hue1: "#2dd4bf", hue2: "#10a37f", name: "Vocabulary",         icon: "Vo", desc: "Everyday words and expressions — recall the word, not the translation list.", active: true },
+    { key: "french", hue1: "#4f8cff", hue2: "#38bdf8",     name: "French",             icon: "Fr", desc: "Coming soon.", active: false },
+    { key: "arabic", hue1: "#ffb020", hue2: "#ff6b5e",     name: "Arabic",             icon: "Ar", desc: "Coming soon.", active: false },
+    { key: "philosophy", hue1: "#8b7cf6", hue2: "#f472b6", name: "Philosophy",         icon: "Ph", desc: "Coming soon.", active: false },
+    { key: "history", hue1: "#f472b6", hue2: "#ff6b5e",    name: "History-Geography",  icon: "Hi", desc: "Coming soon.", active: false },
+    { key: "math", hue1: "#38bdf8", hue2: "#2dd4bf",       name: "Math",               icon: "Ma", desc: "Coming soon.", active: false },
+    { key: "english", hue1: "#4ade80", hue2: "#2dd4bf",    name: "English",            icon: "En", desc: "Coming soon.", active: false }
   ];
   var DECK_NAMES = { italian: "Italian", vocabulary: "Vocabulary", misses: "Misses drill", due: "Misses + new" };
 
@@ -261,6 +261,7 @@
         soon.type = "button";
         soon.disabled = true;
         soon.setAttribute("aria-label", s.name + " — coming soon");
+        soon.style.setProperty("--hue1", s.hue1); soon.style.setProperty("--hue2", s.hue2);
         var topSoon = el("div", "subject-top");
         var leftSoon = el("div", "subject-top");
         leftSoon.style.gap = "12px";
@@ -281,6 +282,7 @@
       var card = el("button", "subject tilt");
       card.type = "button";
       card.setAttribute("data-tilt", "6");
+      card.style.setProperty("--hue1", s.hue1); card.style.setProperty("--hue2", s.hue2);
       card.setAttribute("aria-label",
         "Start " + s.name + " recall, " + c.total + " cards, " +
         c.owned + " owned, " + c.miss + " misses, " + c.fresh + " new");
@@ -581,7 +583,7 @@
      paused when home is hidden / tab hidden, static frame (no animation)
      under prefers-reduced-motion. Study views never run it. */
   var dots = { raf: null, canvas: null, ctx: null, particles: [], w: 0, h: 0, running: false, px: 0, py: 0, tx: 0, ty: 0 };
-  var DOT_COLORS = ["#38bdf8", "#3b82f6", "#818cf8", "#a78bfa", "#f472b6", "#fbbf24", "#34d399", "#22d3ee"];
+  var DOT_COLORS = ["#2dd4bf", "#10a37f", "#ff6b5e", "#ffb020", "#4f8cff", "#38bdf8", "#8b7cf6", "#f472b6"];
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function sizeDots() {
